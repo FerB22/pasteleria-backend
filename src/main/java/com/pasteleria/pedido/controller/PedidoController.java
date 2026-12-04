@@ -155,10 +155,10 @@ public class PedidoController {
     }
 
     @PatchMapping("/{id}/estado")
-    @PreAuthorize("hasAnyRole('ADMIN', 'VENDEDOR')")
+    @PreAuthorize("hasRole('ADMIN')")
     @Operation(
             summary = "Actualizar el estado de un pedido",
-            description = "Cambia el estado del pedido dentro del flujo: "
+            description = "Solo disponible para ADMIN. Cambia el estado del pedido dentro del flujo: "
                     + "PENDIENTE -> EN_PREPARACION -> LISTO_PARA_ENTREGA -> ENTREGADO, o bien CANCELADO."
     )
     @ApiResponses({
