@@ -75,7 +75,7 @@ public class ProductoController {
             @ApiResponse(responseCode = "409", description = "Código de producto duplicado")
     })
     @SecurityRequirement(name = "Bearer Authentication")
-    @PreAuthorize("hasAnyRole('ADMIN', 'VENDEDOR')")
+    @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<?> crear(@Valid @RequestBody Producto producto) {
         try {
             Producto nuevoProducto = productoService.crearProducto(producto);
@@ -96,7 +96,7 @@ public class ProductoController {
             @ApiResponse(responseCode = "409", description = "Código duplicado en otro producto")
     })
     @SecurityRequirement(name = "Bearer Authentication")
-    @PreAuthorize("hasAnyRole('ADMIN', 'VENDEDOR')")
+    @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<?> actualizar(@PathVariable Long id, @Valid @RequestBody Producto detalles) {
         try {
             Producto productoActualizado = productoService.actualizarProducto(id, detalles);
@@ -113,7 +113,7 @@ public class ProductoController {
     @DeleteMapping("/{id}")
     @Operation(summary = "Eliminar un producto por ID")
     @SecurityRequirement(name = "Bearer Authentication")
-    @PreAuthorize("hasAnyRole('ADMIN', 'VENDEDOR')")
+    @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<?> eliminar(@PathVariable Long id) {
         try {
             productoService.eliminarProducto(id);
