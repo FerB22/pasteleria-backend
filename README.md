@@ -1,56 +1,40 @@
-# Microservicio de Usuarios y Beneficios — Pastelería Mil Sabores
+# API Backend — Pastelería Mil Sabores
 
-Microservicio backend desarrollado con **Spring Boot 3.3.4** y **Java 21**, encargado de la persistencia relacional de usuarios, autenticación y cálculo de beneficios comerciales.
-
----
-
-## 1. Arquitectura y tecnologías
-
-- **Lenguaje**: Java 21 (LTS).
-- **Framework**: Spring Boot 3.3.4 (`spring-boot-starter-web`, `spring-boot-starter-data-jpa`, `spring-boot-starter-validation`).
-- **Base de datos de desarrollo**: H2 Database en memoria (`jdbc:h2:mem:usuariosdb`).
-- **Documentación interactiva**: SpringDoc OpenAPI 2.6.0 (Swagger UI).
-- **Pruebas**: JUnit 5 y Mockito.
-- **Puerto de red**: `8081` (para convivir armónicamente con los microservicios de productos y pedidos del equipo).
+Backend monolítico modular desarrollado con **Spring Boot 3.3.4**, **Java 21** y **Spring Security + JWT**, encargado de la gestión integral de usuarios, catálogo de productos, pedidos y boletas de Pastelería Mil Sabores.
 
 ---
 
-## 2. Puntos de acceso (Endpoints REST)
+## 1. Arquitectura y Tecnologías
 
-| Método | Endpoint | Descripción | Código de éxito |
-| :--- | :--- | :--- | :--- |
-| `POST` | `/api/usuarios/registro` | Registra un nuevo usuario con validación Módulo 11 de RUT y correo | `201 Created` |
-| `POST` | `/api/usuarios/login` | Autentica un usuario por correo y contraseña | `200 OK` |
-| `GET` | `/api/usuarios` | Lista todos los usuarios registrados | `200 OK` |
-| `GET` | `/api/usuarios/{id}` | Obtiene los datos de un usuario por su ID | `200 OK` |
-| `GET` | `/api/usuarios/{id}/beneficios` | Consulta el porcentaje de descuento y beneficios aplicables | `200 OK` |
-| `PUT` | `/api/usuarios/{id}` | Actualiza datos personales del usuario | `200 OK` |
-| `DELETE` | `/api/usuarios/{id}` | Elimina un usuario por su ID | `200 OK` |
+- **Lenguaje:** Java 21 (LTS)
+- **Framework:** Spring Boot 3.3.4 (`web`, `data-jpa`, `validation`, `security`)
+- **Autenticación y Autorización:** JSON Web Tokens (JWT) con control de acceso basado en roles (`ADMIN`, `VENDEDOR`, `CLIENTE`)
+- **Base de datos:**
+  - **Producción / Desarrollo principal:** PostgreSQL
+  - **Pruebas / Entorno local:** H2 Database en memoria (consola H2 restringida por seguridad)
+- **Documentación interactiva:** SpringDoc OpenAPI / Swagger UI
+- **Puerto de red:** `8080`
 
----
-
-## 3. Beneficios comerciales implementados
-
-1. **50 % de descuento (Bodas de oro)**: Se aplica de forma automática si la edad calculada a partir de `fechaNacimiento` es igual o superior a 50 años.
-2. **10 % de descuento por cupón promocional**: Se aplica al enviar el parámetro `?cupon=FELICES50` para clientes menores de 50 años.
-3. **Convenio Duoc UC**: Identifica usuarios con correos `@duocuc.cl` o `@alumnos.duoc.cl` para entregar torta de cumpleaños gratis durante el mes natalicio.
+### Módulos del sistema (4 módulos)
+1. **Usuarios y Autenticación (`/api/v1/usuarios`):** Registro con validación Módulo 11 de RUT, inicio de sesión con emisión de JWT, renovación de token (`/refresh`) y cálculo de beneficios comerciales.
+2. **Catálogo de Productos (`/api/v1/productos`):** Gestión de tortas, postres y especialidades con control de stock y categorías.
+3. **Pedidos y Checkout (`/api/v1/pedidos`):** Proceso de compra transaccional (`@Transactional`), cálculo centralizado de descuentos y despacho en servidor, y seguimiento de estados.
+4. **Detalle de Pedidos / Boletas (`/api/v1/detalles`):** Líneas de productos, cantidades, dedicatorias y subtotales asociados a cada pedido.
 
 ---
 
-## 4. Datos de prueba precargados (`DataInitializer`)
+## 2. Requisitos y Pasos de Ejecución
 
-Al iniciar la aplicación, se insertan automáticamente tres perfiles de prueba en H2:
+### Requisitos previos
+- **JDK 21** instalado y configurado (`JAVA_HOME`).
+- **Maven 3.9+** (o usar el wrapper `./mvnw` incluido en el proyecto).
+- **PostgreSQL 15+** (opcional si se ejecuta con perfil de pruebas H2).
 
-1. **Administrador**: `admin@milsabores.cl` | Contraseña: `admin123` | RUT: `11111111-1`
-2. **Cliente Senior (58 años)**: `marta.gonzalez@gmail.com` | Contraseña: `marta2026` | RUT: `15345678-5` (Aplica 50 % de descuento).
-3. **Cliente Duoc UC (23 años)**: `f.barra@alumnos.duoc.cl` | Contraseña: `duoc2026` | RUT: `20123456-7` (Aplica convenio Duoc UC).
+### Variables de entorno
+Antes de iniciar el servidor, configure las siguientes variables de entorno (o defínalas en su IDE):
 
----
-
-## 5. Accesos del entorno local
-
-- **Consola web H2**: `http://localhost:8081/h2-console`
-  - JDBC URL: `jdbc:h2:mem:usuariosdb`
-  - Usuario: `sa`
-  - Contraseña: *(vacía)*
-- **Documentación Swagger UI**: `http://localhost:8081/swagger-ui.html`
+```bash
+export JWT_SECRET="clave_secreta_segura_minimo_32_caracteres"
+export DB_URL="jdbc:postgresql://localhost:5432/pasteleria_db"
+export DB_USERNAME="postgres"
+export DB_PASSWORD="tu_password"
