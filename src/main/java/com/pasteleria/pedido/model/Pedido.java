@@ -57,10 +57,23 @@ public class Pedido {
             allowableValues = {"EFECTIVO", "TARJETA", "TRANSFERENCIA"})
     private String metodoPago;
 
+    // Columnas del checkout: las calcula el servidor (pueden ser null en pedidos antiguos)
+    @Column(name = "costo_despacho")
+    @Schema(description = "Costo de despacho en CLP (0 si es retiro en tienda). Lo calcula el servidor",
+            example = "2500", accessMode = Schema.AccessMode.READ_ONLY)
+    private Integer costoDespacho;
+
+    @Column(name = "descuento_torta")
+    @Schema(description = "Monto descontado por la torta gratis de cumpleaños Duoc UC. Lo calcula el servidor",
+            example = "0", accessMode = Schema.AccessMode.READ_ONLY)
+    private Integer descuentoTorta;
+
     public Pedido() {
         this.fechaPedido = LocalDateTime.now();
         this.estado = EstadoPedido.PENDIENTE;
         this.descuentoAplicado = 0;
+        this.costoDespacho = 0;
+        this.descuentoTorta = 0;
     }
 
     // Getters y Setters
@@ -87,4 +100,10 @@ public class Pedido {
 
     public String getMetodoPago() { return metodoPago; }
     public void setMetodoPago(String metodoPago) { this.metodoPago = metodoPago; }
+
+    public Integer getCostoDespacho() { return costoDespacho; }
+    public void setCostoDespacho(Integer costoDespacho) { this.costoDespacho = costoDespacho; }
+
+    public Integer getDescuentoTorta() { return descuentoTorta; }
+    public void setDescuentoTorta(Integer descuentoTorta) { this.descuentoTorta = descuentoTorta; }
 }
