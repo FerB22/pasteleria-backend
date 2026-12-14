@@ -131,7 +131,11 @@ public class UsuarioController {
     })
     @SecurityRequirement(name = "Bearer Authentication")
     public ResponseEntity<?> renovarToken(Authentication authentication) {
-        UsuarioAutenticado actual = (UsuarioAutenticado) authentication.getPrincipal();
+        if (authentication == null || !(authentication.getPrincipal() instanceof UsuarioAutenticado actual)) {
+            Map<String, String> error = new HashMap<>();
+            error.put("error", "Autenticación requerida: token ausente, inválido o expirado");
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(error);
+        }
         try {
             Usuario usuario = usuarioService.obtenerPorId(actual.getId());
             return ResponseEntity.ok(respuestaConToken(usuario));
