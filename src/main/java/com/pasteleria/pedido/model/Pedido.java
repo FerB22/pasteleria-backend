@@ -3,7 +3,6 @@ package com.pasteleria.pedido.model;
 import com.pasteleria.usuario.model.Usuario;
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.persistence.*;
-
 import java.time.LocalDateTime;
 
 /**

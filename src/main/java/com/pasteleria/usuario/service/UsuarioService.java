@@ -2,13 +2,13 @@ package com.pasteleria.usuario.service;
 
 import com.pasteleria.usuario.model.Usuario;
 import com.pasteleria.usuario.repository.UsuarioRepository;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Optional;
 import java.util.regex.Pattern;
 
 /**
@@ -21,7 +21,7 @@ import java.util.regex.Pattern;
 public class UsuarioService {
 
     private final UsuarioRepository usuarioRepository;
-
+    private final PasswordEncoder passwordEncoder;
     // Expresión regular de máxima restricción:
     // 1. Usuario local: mínimo 3 caracteres alfanuméricos (rechaza 'f')
     // 2. Segmentos de dominio: mínimo 2 caracteres por etiqueta (rechaza 'j.j')
@@ -30,20 +30,9 @@ public class UsuarioService {
             "^(?!.*\\.\\.)[a-zA-Z0-9][a-zA-Z0-9._%+-]{2,63}@[a-zA-Z0-9](?:[a-zA-Z0-9-]{1,61}[a-zA-Z0-9])?(?:\\.[a-zA-Z]{2,6})+$"
     );
 
-    // Lista blanca opcional de dominios autorizados (política de máxima restricción)
-    private static final java.util.Set<String> DOMINIOS_AUTORIZADOS = java.util.Set.of(
-            "gmail.com",
-            "outlook.com",
-            "hotmail.com",
-            "yahoo.com",
-            "icloud.com",
-            "duocuc.cl",
-            "alumnos.duoc.cl",
-            "profesor.duoc.cl"
-    );
-
-    public UsuarioService(UsuarioRepository usuarioRepository) {
+    public UsuarioService(UsuarioRepository usuarioRepository, PasswordEncoder passwordEncoder) {
         this.usuarioRepository = usuarioRepository;
+        this.passwordEncoder = passwordEncoder;
     }
 
     /**
@@ -139,12 +128,29 @@ public class UsuarioService {
             throw new IllegalArgumentException("Los datos del usuario no pueden ser nulos");
         }
 
-        // Validación estricta de RUT chileno
+        // 1. Validación de campos obligatorios mediante .isBlank() de Java 21
+        if (usuario.getNombre() == null || usuario.getNombre().isBlank()) {
+            throw new IllegalArgumentException("El nombre es obligatorio y no puede contener únicamente espacios");
+        }
+        if (usuario.getApellido() == null || usuario.getApellido().isBlank()) {
+            throw new IllegalArgumentException("El apellido es obligatorio y no puede contener únicamente espacios");
+        }
+        if (usuario.getPassword() == null || usuario.getPassword().isBlank() || usuario.getPassword().length() < 6) {
+            throw new IllegalArgumentException("La contraseña es obligatoria y debe tener al menos 6 caracteres");
+        }
+        if (usuario.getFechaNacimiento() == null) {
+            throw new IllegalArgumentException("La fecha de nacimiento es obligatoria");
+        }
+        if (usuario.getFechaNacimiento().isAfter(java.time.LocalDate.now())) {
+            throw new IllegalArgumentException("La fecha de nacimiento no puede ser una fecha futura");
+        }
+
+        // 2. Validación estricta de RUT chileno
         if (!validarRutChileno(usuario.getRut())) {
             throw new IllegalArgumentException("El RUT ingresado (" + usuario.getRut() + ") es inválido según el algoritmo Módulo 11");
         }
 
-        // Validación de correo electrónico
+        // 3. Validación de correo electrónico
         if (!validarEmail(usuario.getEmail())) {
             throw new IllegalArgumentException("El correo electrónico ingresado no posee un formato válido");
         }
@@ -163,6 +169,10 @@ public class UsuarioService {
         // Normalización antes de persistir
         usuario.setRut(rutLimpio);
         usuario.setEmail(emailLimpio);
+        // El registro público siempre crea CLIENTE: evita que alguien se asigne el rol ADMIN desde el JSON
+        usuario.setRol("CLIENTE");
+        // La contraseña nunca se guarda en texto plano: se almacena su hash BCrypt
+        usuario.setPassword(passwordEncoder.encode(usuario.getPassword()));
 
         return usuarioRepository.save(usuario);
     }
@@ -177,11 +187,12 @@ public class UsuarioService {
         }
 
         String emailLimpio = email.trim().toLowerCase();
+        // Mensaje único para correo inexistente y clave errónea: no revela qué correos están registrados
         Usuario usuario = usuarioRepository.findByEmail(emailLimpio)
-                .orElseThrow(() -> new IllegalArgumentException("Credenciales inválidas: usuario no encontrado"));
+                .orElseThrow(() -> new IllegalArgumentException("Credenciales inválidas"));
 
-        if (!usuario.getPassword().equals(password)) {
-            throw new IllegalArgumentException("Credenciales inválidas: contraseña incorrecta");
+        if (!passwordEncoder.matches(password, usuario.getPassword())) {
+            throw new IllegalArgumentException("Credenciales inválidas");
         }
 
         return usuario;
@@ -249,6 +260,12 @@ public class UsuarioService {
         }
         if (datosActualizados.getFechaNacimiento() != null) {
             existente.setFechaNacimiento(datosActualizados.getFechaNacimiento());
+        }
+        if (datosActualizados.getPassword() != null && !datosActualizados.getPassword().isBlank()) {
+            if (datosActualizados.getPassword().length() < 6) {
+                throw new IllegalArgumentException("La contraseña debe tener al menos 6 caracteres");
+            }
+            existente.setPassword(passwordEncoder.encode(datosActualizados.getPassword()));
         }
 
         return usuarioRepository.save(existente);

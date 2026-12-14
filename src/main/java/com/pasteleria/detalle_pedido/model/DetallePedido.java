@@ -14,7 +14,7 @@ public class DetallePedido {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    // No se envía al front: incluye al usuario con su contraseña
+    // No se envía al front: evita serializar el pedido completo y su usuario anidado
     @JsonIgnore
     @ManyToOne
     @JoinColumn(name = "pedido_id", nullable = false)
@@ -33,7 +33,7 @@ public class DetallePedido {
     @Column(nullable = false)
     private Integer subtotal;
 
-    // Mensaje que el cliente pide escribir en la torta
+    // Mensaje personalizado que el cliente pide escribir en la torta
     @Column(length = 255)
     private String dedicatoria;
 
@@ -46,7 +46,8 @@ public class DetallePedido {
     public Pedido getPedido() { return pedido; }
     public void setPedido(Pedido pedido) { this.pedido = pedido; }
 
-    // El front solo recibe el id del pedido
+    // El front solo recibe el id del pedido (transitorio para evitar conflicto en Spring Data JPA)
+    @Transient
     public Long getPedidoId() { return pedido != null ? pedido.getId() : null; }
 
     public Producto getProducto() { return producto; }

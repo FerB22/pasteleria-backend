@@ -1,5 +1,6 @@
 package com.pasteleria.usuario.model;
 
+import com.fasterxml.jackson.annotation.JsonProperty;
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -11,6 +12,7 @@ import jakarta.persistence.Table;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Past;
 import jakarta.validation.constraints.Size;
 
 import java.time.LocalDate;
@@ -59,7 +61,9 @@ public class Usuario {
     @NotBlank(message = "La contraseña es obligatoria")
     @Size(min = 6, max = 255, message = "La contraseña debe tener al menos 6 caracteres")
     @Column(name = "password", nullable = false, length = 255)
-    @Schema(description = "Contraseña de acceso al sistema", example = "contrasenaSegura2026")
+    // WRITE_ONLY: se acepta al registrar, pero nunca se devuelve en las respuestas JSON (guarda el hash BCrypt)
+    @JsonProperty(access = JsonProperty.Access.WRITE_ONLY)
+    @Schema(description = "Contraseña de acceso al sistema (se almacena cifrada con BCrypt)", example = "contrasenaSegura2026", accessMode = Schema.AccessMode.WRITE_ONLY)
     private String password;
 
     @Size(max = 20, message = "El teléfono no debe exceder 20 caracteres")
@@ -68,6 +72,7 @@ public class Usuario {
     private String telefono;
 
     @NotNull(message = "La fecha de nacimiento es obligatoria")
+    @Past(message = "La fecha de nacimiento debe ser anterior a la fecha actual")
     @Column(name = "fecha_nacimiento", nullable = false)
     @Schema(description = "Fecha de nacimiento para cálculo dinámico de beneficios (AAAA-MM-DD)", example = "2003-05-15")
     private LocalDate fechaNacimiento;
@@ -125,13 +130,17 @@ public class Usuario {
 
     /**
      * Determina si el usuario posee correo institucional Duoc UC.
+     * Admite estudiantes (@alumnos.duoc.cl), docentes (@profesor.duoc.cl) e institucionales (@duocuc.cl, @duoc.cl).
      */
     public boolean esUsuarioDuoc() {
         if (this.email == null || this.email.isBlank()) {
             return false;
         }
         String correoLimpio = this.email.trim().toLowerCase();
-        return correoLimpio.endsWith("@duocuc.cl") || correoLimpio.endsWith("@alumnos.duoc.cl");
+        return correoLimpio.endsWith("@duocuc.cl")
+                || correoLimpio.endsWith("@alumnos.duoc.cl")
+                || correoLimpio.endsWith("@profesor.duoc.cl")
+                || correoLimpio.endsWith("@duoc.cl");
     }
 
     // Getters y Setters

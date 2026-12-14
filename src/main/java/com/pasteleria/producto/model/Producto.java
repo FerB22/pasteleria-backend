@@ -1,7 +1,20 @@
 package com.pasteleria.producto.model;
 
-import jakarta.persistence.*;
+import com.fasterxml.jackson.annotation.JsonAlias;
+import com.fasterxml.jackson.annotation.JsonProperty;
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
+import jakarta.persistence.Id;
+import jakarta.persistence.Table;
+import jakarta.validation.constraints.Min;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
 
+/**
+ * Entidad JPA que representa un producto del catálogo de Pastelería Mil Sabores.
+ */
 @Entity
 @Table(name = "productos")
 public class Producto {
@@ -10,34 +23,54 @@ public class Producto {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    // Código visible del producto (ej: TC001). Es el mismo que usa el frontend.
+    @NotBlank(message = "El código es obligatorio")
     @Column(nullable = false, unique = true, length = 50)
     private String codigo;
 
+    @NotBlank(message = "El nombre es obligatorio")
+    @Column(nullable = false, length = 150)
     private String nombre;
+
+    @Column(columnDefinition = "TEXT")
     private String descripcion;
+
+    @NotNull(message = "El precio es obligatorio")
+    @Min(value = 0, message = "El precio no puede ser negativo")
+    @Column(nullable = false)
     private Integer precio;
-    private Integer stock;
+
+    @NotNull(message = "El stock es obligatorio")
+    @Min(value = 0, message = "El stock no puede ser negativo")
+    @Column(nullable = false)
+    private Integer stock = 0;
+
+    @NotBlank(message = "La categoría es obligatoria")
+    @Column(nullable = false, length = 50)
     private String categoria;
 
-    // Ruta o enlace de la imagen (ej: /images/torta-cuadrada-chocolate.jpg)
-    @Column(name = "imagen_url")
+    /**
+     * Se serializa como "imagen" para coincidir con el frontend React,
+     * pero también acepta "imagenUrl" al recibir JSON en peticiones REST.
+     */
+    @JsonProperty("imagen")
+    @JsonAlias({"imagenUrl", "imagen"})
+    @Column(name = "imagen_url", length = 255)
     private String imagenUrl;
 
-    // Constructor vacío
-    public Producto() {}
+    public Producto() {
+    }
 
-    // Constructor con parámetros
-    public Producto(String codigo, String nombre, String descripcion, Integer precio, Integer stock, String categoria) {
+    public Producto(String codigo, String nombre, String descripcion,
+                    Integer precio, Integer stock, String categoria, String imagenUrl) {
         this.codigo = codigo;
         this.nombre = nombre;
         this.descripcion = descripcion;
         this.precio = precio;
         this.stock = stock;
         this.categoria = categoria;
+        this.imagenUrl = imagenUrl;
     }
 
-    // Getters y Setters
     public Long getId() {
         return id;
     }

@@ -34,7 +34,7 @@ public class DetallePedidoService {
         if (!pedidoRepository.existsById(pedidoId)) {
             throw new IllegalArgumentException("Pedido no encontrado con ID: " + pedidoId);
         }
-        return detallePedidoRepository.findByPedido_Id(pedidoId);
+        return detallePedidoRepository.findByPedidoId(pedidoId);
     }
 
     // 2. Ver una línea por su ID
@@ -85,8 +85,7 @@ public class DetallePedidoService {
         return guardado;
     }
 
-    // 3b. Agregar todo el carrito de una vez
-    // Si un producto falla (sin stock, no existe), se deshace todo
+    // 3b. Agregar todo el carrito de una vez; si una línea falla, se revierte toda la transacción
     @Transactional
     public List<DetallePedido> agregarVarios(List<DetallePedidoRequest> requests) {
         if (requests == null || requests.isEmpty()) {
@@ -120,7 +119,7 @@ public class DetallePedidoService {
 
     // 5. Sumar todas las líneas y aplicar el descuento del pedido
     private void recalcularTotal(Pedido pedido) {
-        List<DetallePedido> detalles = detallePedidoRepository.findByPedido_Id(pedido.getId());
+        List<DetallePedido> detalles = detallePedidoRepository.findByPedidoId(pedido.getId());
 
         int suma = 0;
         for (DetallePedido d : detalles) {
