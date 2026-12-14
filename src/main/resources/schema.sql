@@ -34,6 +34,8 @@ CREATE TABLE IF NOT EXISTS pedidos (
     descuento_aplicado INT DEFAULT 0,
     direccion_despacho VARCHAR(255) NOT NULL,
     metodo_pago VARCHAR(50) NOT NULL,
+    costo_despacho INT DEFAULT 0,
+    descuento_torta INT DEFAULT 0,
     CONSTRAINT fk_pedidos_usuario FOREIGN KEY (usuario_id) REFERENCES usuarios (id) ON DELETE RESTRICT
 );
 

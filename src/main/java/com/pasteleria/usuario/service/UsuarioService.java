@@ -206,21 +206,12 @@ public class UsuarioService {
     public Map<String, Object> calcularBeneficios(Long usuarioId, String cuponOpcional) {
         Usuario usuario = obtenerPorId(usuarioId);
         int edad = usuario.calcularEdad();
-        boolean calificaCincuentaAnos = usuario.calificaParaDescuentoCincuentaAnos();
         boolean esDuoc = usuario.esUsuarioDuoc();
 
-        int porcentajeDescuento = 0;
-        String motivoDescuento = "Sin descuento aplicable";
-
-        // Regla 1: 50 % de descuento para clientes con 50 años o más
-        if (calificaCincuentaAnos) {
-            porcentajeDescuento = 50;
-            motivoDescuento = "Beneficio 50 aniversario: Cliente con 50 años o más";
-        } else if (cuponOpcional != null && !cuponOpcional.isBlank() && cuponOpcional.trim().equalsIgnoreCase("FELICES50")) {
-            // Regla 2: 10 % de descuento por cupón promocional FELICES50
-            porcentajeDescuento = 10;
-            motivoDescuento = "Cupón promocional FELICES50 aplicado con éxito";
-        }
+        // Las reglas están en calcularDescuento, que también usa el checkout de pedidos
+        Descuento descuento = calcularDescuento(usuario, cuponOpcional);
+        int porcentajeDescuento = descuento.porcentaje();
+        String motivoDescuento = descuento.motivo();
 
         Map<String, Object> resumen = new HashMap<>();
         resumen.put("usuarioId", usuario.getId());
@@ -231,6 +222,27 @@ public class UsuarioService {
         resumen.put("beneficioDuocCumpleanos", esDuoc ? "Torta gratis de cumpleaños aplicable en el mes natal" : "No aplica convenio Duoc UC");
 
         return resumen;
+    }
+
+    // Porcentaje de descuento de un usuario y el motivo que se muestra al cliente
+    public record Descuento(int porcentaje, String motivo) {}
+
+    /**
+     * Reglas de descuento por porcentaje (no se suman, gana la mayor):
+     * 1. 50 % si el cliente tiene 50 años o más
+     * 2. 10 % con el cupón FELICES50
+     * La torta gratis Duoc UC se calcula aparte, en el checkout de pedidos
+     */
+    public Descuento calcularDescuento(Usuario usuario, String cuponOpcional) {
+        // Regla 1: 50 % de descuento para clientes con 50 años o más
+        if (usuario.calificaParaDescuentoCincuentaAnos()) {
+            return new Descuento(50, "Beneficio 50 aniversario: Cliente con 50 años o más");
+        }
+        // Regla 2: 10 % de descuento por cupón promocional FELICES50
+        if (cuponOpcional != null && !cuponOpcional.isBlank() && cuponOpcional.trim().equalsIgnoreCase("FELICES50")) {
+            return new Descuento(10, "Cupón promocional FELICES50 aplicado con éxito");
+        }
+        return new Descuento(0, "Sin descuento aplicable");
     }
 
     // Operaciones CRUD de administración

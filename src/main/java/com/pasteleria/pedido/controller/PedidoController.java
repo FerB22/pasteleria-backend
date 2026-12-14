@@ -1,5 +1,7 @@
 package com.pasteleria.pedido.controller;
 
+import com.pasteleria.pedido.model.CheckoutRequest;
+import com.pasteleria.pedido.model.CheckoutResponse;
 import com.pasteleria.pedido.model.EstadoPedido;
 import com.pasteleria.pedido.model.Pedido;
 import com.pasteleria.pedido.model.PedidoRequest;
@@ -22,6 +24,7 @@ import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.server.ResponseStatusException;
 
 import java.util.List;
 import java.util.Map;
@@ -151,6 +154,72 @@ public class PedidoController {
             return new ResponseEntity<>(nuevoPedido, HttpStatus.CREATED);
         } catch (RuntimeException e) {
             return ResponseEntity.status(HttpStatus.NOT_FOUND).body(Map.of("error", e.getMessage()));
+        }
+    }
+
+    @PostMapping("/checkout")
+    @PreAuthorize("isAuthenticated()")
+    @Operation(
+            summary = "Checkout: registrar la compra completa en una sola transacción",
+            description = "Guarda la cabecera del pedido, todas sus líneas y el descuento de stock en una sola "
+                    + "transacción: si un producto falla (no existe o no tiene stock), no se guarda nada. "
+                    + "El servidor calcula los precios, el descuento (50 % si tiene 50 años o más, 10 % con el "
+                    + "cupón FELICES50, torta gratis Duoc UC en el mes de cumpleaños) y el despacho ($2.500 o "
+                    + "retiro gratis). Cualquier precio, total o porcentaje enviado por el navegador se ignora. "
+                    + "El usuario se toma del token: un cliente solo puede comprar para sí mismo."
+    )
+    @ApiResponses({
+            @ApiResponse(
+                    responseCode = "201",
+                    description = "Compra registrada con su desglose de montos",
+                    content = @Content(schema = @Schema(implementation = CheckoutResponse.class))
+            ),
+            @ApiResponse(responseCode = "400",
+                    description = "Datos inválidos (carrito vacío, sin dirección de despacho, método de pago no válido)"),
+            @ApiResponse(responseCode = "403", description = "Un cliente intenta comprar a nombre de otro usuario"),
+            @ApiResponse(responseCode = "404", description = "El usuario o algún producto no existe"),
+            @ApiResponse(responseCode = "409",
+                    description = "Sin stock suficiente o la torta gratis no se puede canjear (no se guarda nada)")
+    })
+    public ResponseEntity<?> checkout(
+            @io.swagger.v3.oas.annotations.parameters.RequestBody(
+                    description = "Carrito, entrega, pago y cupón. Sin precios ni porcentajes",
+                    required = true,
+                    content = @Content(examples = @ExampleObject(value = "{\n"
+                            + "  \"tipoEntrega\": \"DESPACHO\",\n"
+                            + "  \"direccionDespacho\": \"Av. Siempre Viva 123, Santiago\",\n"
+                            + "  \"metodoPago\": \"EFECTIVO\",\n"
+                            + "  \"cupon\": \"FELICES50\",\n"
+                            + "  \"canjearTortaCumpleanos\": false,\n"
+                            + "  \"items\": [\n"
+                            + "    { \"productoId\": 1, \"cantidad\": 2, \"dedicatoria\": \"Feliz cumpleaños\" },\n"
+                            + "    { \"productoId\": 3, \"cantidad\": 1 }\n"
+                            + "  ]\n"
+                            + "}"))
+            )
+            @Valid @RequestBody CheckoutRequest request,
+            @AuthenticationPrincipal UsuarioAutenticado principal) {
+        if (principal == null) {
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
+                    .body(Map.of("error", "Autenticación requerida para confirmar la compra"));
+        }
+
+        // El usuario sale del token; solo ADMIN o VENDEDOR pueden registrar una compra para otro
+        Long usuarioId = request.getUsuarioId() != null ? request.getUsuarioId() : principal.getId();
+        if (!esStaff(principal) && !principal.getId().equals(usuarioId)) {
+            return ResponseEntity.status(HttpStatus.FORBIDDEN)
+                    .body(Map.of("error", "Acceso denegado: no puedes comprar a nombre de otro usuario"));
+        }
+
+        try {
+            return new ResponseEntity<>(pedidoService.checkout(request, usuarioId), HttpStatus.CREATED);
+        } catch (ResponseStatusException e) {
+            String motivo = e.getReason() != null ? e.getReason() : "Datos de compra inválidos";
+            return ResponseEntity.status(e.getStatusCode()).body(Map.of("error", motivo));
+        } catch (IllegalArgumentException e) {
+            return ResponseEntity.status(HttpStatus.NOT_FOUND).body(Map.of("error", e.getMessage()));
+        } catch (IllegalStateException e) {
+            return ResponseEntity.status(HttpStatus.CONFLICT).body(Map.of("error", e.getMessage()));
         }
     }
 
